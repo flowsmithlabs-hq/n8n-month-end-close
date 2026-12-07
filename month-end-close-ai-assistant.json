@@ -1,0 +1,2929 @@
+{
+  "name": "AI month-end close assistant with chat, Data Tables, escalations and CFO sign-off",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Month-end close",
+        "formDescription": "Tick off one of your close tasks. Start with your work email.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Your work email",
+              "fieldType": "email",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Next",
+          "path": "month-end-close"
+        }
+      },
+      "id": "a984a229-9a0a-53ee-b51b-83fa36624586",
+      "name": "Update a close task",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        80
+      ],
+      "webhookId": "2b05c3c1-54ab-57cc-8528-e134163b2df6"
+    },
+    {
+      "parameters": {
+        "public": true,
+        "mode": "hostedChat",
+        "authentication": "n8nUserAuth",
+        "initialMessages": "Hi! I'm your month-end close assistant. Ask me what is late, who owns what, or tell me what's done.",
+        "options": {
+          "title": "Month-end close assistant",
+          "subtitle": "Ask about the close, or update a task",
+          "inputPlaceholder": "e.g. What is still open for AP?",
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "a1f22984-1216-566d-b562-fb227ec61538",
+      "name": "Ask the close assistant",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "986adcd3-c27b-5f4b-95c5-7e8d2646e161"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "4edc8946-928f-5bb3-b3ec-ade615827829",
+      "name": "Every weekday at 08:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"form_url\": \"https://YOUR-N8N-ADDRESS/form/month-end-close\",\n  \"email_from\": \"PUT_SENDER_EMAIL_HERE\",\n  \"people\": {\n    \"controller\": \"PUT_CONTROLLER_EMAIL_HERE\",\n    \"ap\": \"PUT_PAYABLES_EMAIL_HERE\",\n    \"ar\": \"PUT_RECEIVABLES_EMAIL_HERE\",\n    \"cfo\": \"PUT_CFO_EMAIL_HERE\"\n  },\n  \"holidays\": [\n    \"2026-12-25\",\n    \"2027-01-01\"\n  ],\n  \"target_wd\": 5,\n  \"start_before_wd\": 2,\n  \"remind_until_wd\": 15,\n  \"escalate_after_wd\": 2,\n  \"as_of\": \"\",\n  \"tasks\": [\n    {\n      \"task\": \"Send the cut-off note to budget owners\",\n      \"owner\": \"controller\",\n      \"due_wd\": -2\n    },\n    {\n      \"task\": \"Supplier invoices for the month approved\",\n      \"owner\": \"ap\",\n      \"due_wd\": 1\n    },\n    {\n      \"task\": \"Expense claims for the month approved\",\n      \"owner\": \"ap\",\n      \"due_wd\": 1\n    },\n    {\n      \"task\": \"All sales for the month invoiced\",\n      \"owner\": \"ar\",\n      \"due_wd\": 1\n    },\n    {\n      \"task\": \"Bank accounts reconciled\",\n      \"owner\": \"controller\",\n      \"due_wd\": 2\n    },\n    {\n      \"task\": \"Payroll journal posted\",\n      \"owner\": \"controller\",\n      \"due_wd\": 2\n    },\n    {\n      \"task\": \"Accruals and prepayments booked\",\n      \"owner\": \"controller\",\n      \"due_wd\": 3\n    },\n    {\n      \"task\": \"Revenue cut-off and deferred revenue\",\n      \"owner\": \"controller\",\n      \"due_wd\": 3\n    },\n    {\n      \"task\": \"Fixed assets and depreciation\",\n      \"owner\": \"controller\",\n      \"due_wd\": 3\n    },\n    {\n      \"task\": \"Receivables aged and doubtful debts reviewed\",\n      \"owner\": \"ar\",\n      \"due_wd\": 3\n    },\n    {\n      \"task\": \"VAT / sales tax accounts reconciled\",\n      \"owner\": \"controller\",\n      \"due_wd\": 4\n    },\n    {\n      \"task\": \"Balance sheet accounts reconciled\",\n      \"owner\": \"controller\",\n      \"due_wd\": 4\n    },\n    {\n      \"task\": \"P&L reviewed against budget and last month\",\n      \"owner\": \"controller\",\n      \"due_wd\": 5\n    },\n    {\n      \"task\": \"Management accounts signed off\",\n      \"owner\": \"cfo\",\n      \"due_wd\": 5\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "38602e16-d60d-54f5-9de0-1c823d7af493",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Month-end close tasks",
+        "columns": {
+          "column": [
+            {
+              "name": "period",
+              "type": "string"
+            },
+            {
+              "name": "label",
+              "type": "string"
+            },
+            {
+              "name": "task",
+              "type": "string"
+            },
+            {
+              "name": "owner",
+              "type": "string"
+            },
+            {
+              "name": "owner_email",
+              "type": "string"
+            },
+            {
+              "name": "due_wd",
+              "type": "number"
+            },
+            {
+              "name": "due_date",
+              "type": "string"
+            },
+            {
+              "name": "due_label",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "note",
+              "type": "string"
+            },
+            {
+              "name": "updated_by",
+              "type": "string"
+            },
+            {
+              "name": "updated_at",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "9487b810-8a05-5991-8db1-e60f503dba6f",
+      "name": "Create the tasks table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Month-end close sign-offs",
+        "columns": {
+          "column": [
+            {
+              "name": "period",
+              "type": "string"
+            },
+            {
+              "name": "period_name",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "asked_at",
+              "type": "string"
+            },
+            {
+              "name": "decided_at",
+              "type": "string"
+            },
+            {
+              "name": "comment",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "657b204d-d92f-57da-8b92-0449a623bd32",
+      "name": "Create the sign-offs table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e235b486-0f09-59ac-8d98-3c715618c910",
+                    "leftValue": "={{ $('Update a close task').isExecuted }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Form"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "43ac3b7f-9cc7-55de-823b-b7c051658769",
+                    "leftValue": "={{ $('Ask the close assistant').isExecuted }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Chat"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8160e73e-634b-569e-a3aa-b3175c2b9be1",
+                    "leftValue": "={{ $('Every weekday at 08:30').isExecuted }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Daily"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b37f04a6-93c9-5f72-be8c-2ce7772de97b",
+      "name": "Which way in?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Month-end close tasks"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "owner_email",
+              "condition": "eq",
+              "keyValue": "={{ $('Update a close task').first().json['Your work email'].trim().toLowerCase() }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "neq",
+              "keyValue": "done"
+            },
+            {
+              "keyName": "status",
+              "condition": "neq",
+              "keyValue": "not needed"
+            }
+          ]
+        },
+        "returnAll": true,
+        "orderBy": true,
+        "orderByColumn": "due_date",
+        "orderByDirection": "ASC"
+      },
+      "id": "41f54fce-0ccc-51f2-ab69-63e9ee68a4cd",
+      "name": "Find my open tasks",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1300,
+        -300
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e5d5d713-9cbb-5597-b80c-79b6cb50bc17",
+              "leftValue": "={{ $json.label }}",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0d954bda-5aed-5863-9614-6c4e5ce44634",
+      "name": "Anything open?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "label"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "70d1b4ba-03b2-582d-ab50-2509d6f1a24e",
+      "name": "List the tasks",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1780,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Nothing to update",
+        "completionMessage": "There are no open close tasks for this email address. Check the address, or ask the controller.",
+        "options": {}
+      },
+      "id": "42c29b11-b9d8-5b27-a0bc-8572ecd416fa",
+      "name": "Nothing open for you",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        1780,
+        -200
+      ],
+      "webhookId": "810854c1-abfa-5463-8708-8bbc12a241f6"
+    },
+    {
+      "parameters": {
+        "operation": "page",
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify([\n  { fieldLabel: 'Task', fieldType: 'dropdown', requiredField: true, fieldOptions: { values: $json.label.map(l => ({ option: l })) } },\n  { fieldLabel: 'Status', fieldType: 'dropdown', requiredField: true, fieldOptions: { values: [{ option: 'Done' }, { option: 'Blocked' }, { option: 'Not needed this month' }] } },\n  { fieldLabel: 'Note', fieldType: 'textarea', placeholder: 'If blocked: what is in the way?' }\n]) }}",
+        "options": {
+          "formTitle": "Update a close task",
+          "buttonLabel": "Save"
+        }
+      },
+      "id": "fb5ffcf1-a45f-5491-bb84-74a2fda5330a",
+      "name": "Pick a task and status",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        2020,
+        -380
+      ],
+      "webhookId": "00ed649b-e408-58d6-90b4-6559f5b63f68"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Month-end close tasks"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "label",
+              "condition": "eq",
+              "keyValue": "={{ $json.Task }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ { 'Done': 'done', 'Blocked': 'blocked', 'Not needed this month': 'not needed' }[$json.Status] }}",
+            "note": "={{ $json.Note || '' }}",
+            "updated_by": "={{ $('Update a close task').first().json['Your work email'].trim().toLowerCase() }}",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "period",
+              "displayName": "period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "label",
+              "displayName": "label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "task",
+              "displayName": "task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "owner_email",
+              "displayName": "owner_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "due_wd",
+              "displayName": "due_wd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "due_label",
+              "displayName": "due_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "note",
+              "displayName": "note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_by",
+              "displayName": "updated_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "5f2fd791-fad0-571d-90eb-832645961b32",
+      "name": "Save the update",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2260,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "78b4dbd8-607f-53c2-b4b5-a35b1f47cb62",
+              "leftValue": "={{ $json.status }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "blocked"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "945034c1-c5c9-54d0-9e7f-324692be1f9b",
+      "name": "Blocked?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2500,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.email_from }}",
+        "toEmail": "={{ $('Settings').first().json.people.controller }}",
+        "subject": "=Blocked: {{ $json.task }}",
+        "html": "=<p><b>{{ $json.task }}</b> ({{ $json.due_label }}) is blocked.</p><p>{{ $json.note || 'No note given.' }}</p><p>Reported by {{ $json.updated_by }}.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "867b74aa-0b6b-556c-a2b6-bddd633f5af3",
+      "name": "Alert the controller",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2740,
+        -440
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP account"
+        }
+      },
+      "webhookId": "98f8d87a-6584-5a79-a8e5-3a7cae4e220b"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Saved",
+        "completionMessage": "={{ $('Save the update').first().json.task }} is now: {{ $('Save the update').first().json.status }}. Thank you.",
+        "options": {}
+      },
+      "id": "9368d4a1-7d6d-57c0-95e6-14a25c4afe53",
+      "name": "Saved",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        2980,
+        -380
+      ],
+      "webhookId": "c63b1290-011e-5262-8915-d60aae031709"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Ask the close assistant').first().json.chatInput }}",
+        "options": {
+          "systemMessage": "=You are the month-end close assistant for a small finance team. You talk to the controller.\nToday is {{ $now.toFormat('cccc d LLLL yyyy') }}.\n\nClose tasks live in a data table. Each row has: period (YYYY-MM), label (unique, e.g. \"Bank accounts reconciled (November 2026)\"), task, owner, owner_email, due_date, due_label (e.g. \"WD2 · Wed 2 Dec\"), status (open, done, blocked or not needed), note, updated_by, updated_at.\nThe close for last month ({{ $now.minus({ months: 1 }).toFormat('yyyy-MM') }}) runs until about the middle of this month. In the last days of a month the close for that month ({{ $now.toFormat('yyyy-MM') }}) starts. If the user does not name a month and you are not sure, look up both.\n\nHow to work:\n- Always look tasks up before you answer. Never invent tasks, owners or dates.\n- To change a task, look it up first and pass its exact label. Only use the statuses open, done, blocked or not needed. Put the reason in the note when a task is blocked.\n- Before you email anyone, show the user the email text and the address, and send only after they say yes.\n- The CFO signs off the close by email once every task is done or not needed. Use the sign-off tools when asked about sign-off. If the CFO sent the close back and the user says it is fixed, use Ask the CFO again; the CFO is asked on the next morning run.\n- Keep answers short: a few lines or a short list.",
+          "maxIterations": 10
+        }
+      },
+      "id": "a95bdf81-b5ad-5b67-ad29-adc9e28624a0",
+      "name": "Close assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1600,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "options": {}
+      },
+      "id": "296fa513-52b3-5209-918c-778244356c51",
+      "name": "OpenAI model for chat",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1300,
+        400
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Ask the close assistant').first().json.sessionId }}",
+        "contextWindowLength": 10
+      },
+      "id": "23e3d3bc-b057-5889-8cd8-fe51588724b1",
+      "name": "Chat memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1500,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Get every close task of one period (YYYY-MM), with owner, due date, status and note.",
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Month-end close tasks"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "period",
+              "condition": "eq",
+              "keyValue": "={{ $fromAI('period', `Close period as YYYY-MM, e.g. 2026-11`, 'string') }}"
+            }
+          ]
+        },
+        "returnAll": true,
+        "orderBy": true,
+        "orderByColumn": "due_date",
+        "orderByDirection": "ASC"
+      },
+      "id": "9598dee1-9d02-5bf2-bf1a-9894d3bc5bd6",
+      "name": "Look up close tasks",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        1700,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Set the status (open, done, blocked or not needed) and note of one close task, found by its exact label.",
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Month-end close tasks"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "label",
+              "condition": "eq",
+              "keyValue": "={{ $fromAI('label', `Exact label of the task, as returned by Look up close tasks`, 'string') }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $fromAI('status', `New status: open, done, blocked or not needed`, 'string') }}",
+            "note": "={{ $fromAI('note', `Short note, e.g. why it is blocked. Empty string if none`, 'string') }}",
+            "updated_by": "close assistant (chat)",
+            "updated_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "period",
+              "displayName": "period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "label",
+              "displayName": "label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "task",
+              "displayName": "task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "owner_email",
+              "displayName": "owner_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "due_wd",
+              "displayName": "due_wd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "due_label",
+              "displayName": "due_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "note",
+              "displayName": "note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_by",
+              "displayName": "updated_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "15da4f12-d543-5026-ac2c-27d6dbd29645",
+      "name": "Change a task status",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        1900,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Get the CFO sign-off record of one period (YYYY-MM): asked, approved, sent back (with the CFO's comment) No record means the CFO has not been asked yet.",
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Month-end close sign-offs"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "period",
+              "condition": "eq",
+              "keyValue": "={{ $fromAI('period', `Close period as YYYY-MM`, 'string') }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "d007b696-34d6-5629-8fc4-91847a3b82a5",
+      "name": "Check the CFO sign-off",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        2100,
+        400
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "After the CFO sent the close back and the issue is fixed: clear the sign-off record of that period (YYYY-MM), so the CFO is asked again on the next morning run.",
+        "resource": "row",
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Month-end close sign-offs"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "period",
+              "condition": "eq",
+              "keyValue": "={{ $fromAI('period', `Close period as YYYY-MM`, 'string') }}"
+            }
+          ]
+        }
+      },
+      "id": "cc5febcc-bdea-5fc4-a8d1-73244e3cfb93",
+      "name": "Ask the CFO again",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        2300,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Send a short plain-text email to one person. Only use after the user has seen the text and said yes.",
+        "resource": "email",
+        "operation": "send",
+        "fromEmail": "={{ $('Settings').first().json.email_from }}",
+        "toEmail": "={{ $fromAI('to', `Email address of the person`, 'string') }}",
+        "subject": "={{ $fromAI('subject', `Email subject`, 'string') }}",
+        "emailFormat": "text",
+        "text": "={{ $fromAI('message', `Email body, plain text`, 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "10163b4a-33e1-596c-aefd-bee0e64190e0",
+      "name": "Email a task owner",
+      "type": "n8n-nodes-base.emailSendTool",
+      "typeVersion": 2.1,
+      "position": [
+        2500,
+        400
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP account"
+        }
+      },
+      "webhookId": "e228a0b8-b240-577f-869b-1702e3354ed2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Workday maths only: which month is being closed, and each task's due date.\n// WD1 is the first workday after month-end, WD0 the last workday of the month, WD-2 two workdays before that.\nconst s = $('Settings').first().json;\nconst holidays = new Set(s.holidays || []);\nconst iso = (d) => d.toISOString().slice(0, 10);\nconst isWorkday = (d) => d.getUTCDay() % 6 !== 0 && !holidays.has(iso(d));\nconst addDays = (d, n) => new Date(d.getTime() + n * 86400000);\n\nfunction workday(ym, n) {\n  const [y, m] = ym.split('-').map(Number);\n  let d = new Date(Date.UTC(y, m, 1)), k = 0;              // first day of the next month\n  if (n >= 1) { for (;; d = addDays(d, 1)) if (isWorkday(d) && ++k === n) return d; }\n  for (d = addDays(d, -1);; d = addDays(d, -1)) if (isWorkday(d) && k++ === -n) return d;\n}\n\nconst today = new Date((s.as_of || $now.toFormat('yyyy-MM-dd')) + 'T00:00:00Z');\nconst thisMonth = iso(today).slice(0, 7);\nconst lastMonth = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1))).slice(0, 7);\nconst period = today >= workday(thisMonth, -s.start_before_wd) ? thisMonth : lastMonth;\nif (today > workday(period, s.remind_until_wd)) return [];   // no close running today\n\nlet next = addDays(today, 1);\nwhile (!isWorkday(next)) next = addDays(next, 1);\n// Tasks due on or before this date are escalate_after_wd workdays late.\nlet cutoff = today;\nfor (let k = 0; k < s.escalate_after_wd;) { cutoff = addDays(cutoff, -1); if (isWorkday(cutoff)) k++; }\nconst periodName = new Date(period + '-01T00:00:00Z').toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });\nconst short = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });\n\nreturn s.tasks.map((t) => {\n  const due = workday(period, t.due_wd);\n  return { json: {\n    period, period_name: periodName,\n    label: `${t.task} (${periodName})`,\n    task: t.task, owner: t.owner,\n    owner_email: String(s.people[t.owner] || t.owner).trim().toLowerCase(),\n    due_wd: t.due_wd, due_date: iso(due), due_label: `WD${t.due_wd} · ${short(due)}`,\n    status: 'open', note: '',\n    today: iso(today), next_workday: iso(next), escalate_cutoff: iso(cutoff),\n  } };\n});"
+      },
+      "id": "4b16c71a-469f-522f-b60b-c8d9287d1351",
+      "name": "Close calendar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Month-end close tasks"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "label",
+              "condition": "eq",
+              "keyValue": "={{ $json.label }}"
+            }
+          ]
+        }
+      },
+      "id": "19dad292-7268-5ca4-9515-c58aebeaa31f",
+      "name": "New this month?",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Month-end close tasks"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "period": "={{ $json.period }}",
+            "label": "={{ $json.label }}",
+            "task": "={{ $json.task }}",
+            "owner": "={{ $json.owner }}",
+            "owner_email": "={{ $json.owner_email }}",
+            "due_wd": "={{ $json.due_wd }}",
+            "due_date": "={{ $json.due_date }}",
+            "due_label": "={{ $json.due_label }}",
+            "status": "={{ $json.status }}",
+            "note": "={{ $json.note }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "period",
+              "displayName": "period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "label",
+              "displayName": "label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "task",
+              "displayName": "task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "owner_email",
+              "displayName": "owner_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "due_wd",
+              "displayName": "due_wd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "due_label",
+              "displayName": "due_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "note",
+              "displayName": "note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "updated_by",
+              "displayName": "updated_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "cefe72c4-209f-54fc-960e-368e4660b030",
+      "name": "Add to the table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1780,
+        820
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d51683ab-6f0a-5847-999a-1bc602f03e3e",
+      "name": "Continue once",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Month-end close tasks"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "period",
+              "condition": "eq",
+              "keyValue": "={{ $('Close calendar').first().json.period }}"
+            }
+          ]
+        },
+        "returnAll": true,
+        "orderBy": true,
+        "orderByColumn": "due_date",
+        "orderByDirection": "ASC"
+      },
+      "id": "fb3ee9a0-579c-5972-bb3b-aa84ab7ec406",
+      "name": "Get this month's tasks",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1780,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1fcbb89e-1004-5af5-becf-5ef2ae75c64b",
+              "leftValue": "={{ $json.status }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              },
+              "rightValue": "done"
+            },
+            {
+              "id": "1f6096c8-e54b-5087-86dc-8ada690a56a0",
+              "leftValue": "={{ $json.status }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              },
+              "rightValue": "not needed"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6bbb6c28-f3ef-5876-a2b2-93b97e7efa2a",
+      "name": "Still open",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        2020,
+        920
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "23660bb7-b19f-5e4a-9db3-44231c948439",
+                    "leftValue": "={{ $json.due_date <= $('Close calendar').first().json.escalate_cutoff }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Escalate"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "06552200-2a92-5479-af13-bba30e8ff327",
+                    "leftValue": "={{ $json.due_date <= $('Close calendar').first().json.next_workday }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Remind"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "4d19fdb8-8591-508f-98a2-be5c5f58891a",
+      "name": "How urgent?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2260,
+        920
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6e475ac8-4dec-56cc-bd10-c79ce0b7e018",
+              "name": "line",
+              "value": "={{ '<li><b>' + ($json.due_date < $('Close calendar').first().json.today ? 'Late' : $json.due_date === $('Close calendar').first().json.today ? 'Due today' : 'Due next workday') + '</b>: ' + $json.task + ' (' + $json.due_label + ')' + ($json.status === 'blocked' ? ' · blocked: ' + $json.note : '') + '</li>' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "736201f4-ef88-5e5c-a660-1a4cb30b4d67",
+      "name": "Reminder line",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2560,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "concatenate",
+              "field": "line",
+              "separateBy": ""
+            },
+            {
+              "aggregation": "count",
+              "field": "task"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "owner_email",
+        "options": {}
+      },
+      "id": "ab3ff944-5285-5c13-a80c-fe10b41a5da6",
+      "name": "Group by owner",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        2800,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.email_from }}",
+        "toEmail": "={{ $json.owner_email }}",
+        "subject": "=Month-end close {{ $('Close calendar').first().json.period_name }}: {{ $json.count_task }} task(s) need you",
+        "html": "=<p>These close tasks need you:</p><ul>{{ $json.concatenated_line }}</ul><p>When one is done or blocked, tick it off here: <a href=\"{{ $('Settings').first().json.form_url }}\">{{ $('Settings').first().json.form_url }}</a></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "40c42034-1c85-5b42-9877-bf6a914c0317",
+      "name": "Remind the owner",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3040,
+        1000
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP account"
+        }
+      },
+      "webhookId": "decbc6e5-9c7e-5512-99c0-819efb60a658"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "244a4690-54b1-57b0-89f6-68bc26d3eb1f",
+              "name": "line",
+              "value": "={{ '- ' + $json.task + ' | due ' + $json.due_label + ' | status: ' + $json.status + ($json.note ? ' | note: ' + $json.note : '') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "ca241ae3-caa1-55e6-aa2c-c1814c42182c",
+      "name": "Escalation line",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2560,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "concatenate",
+              "field": "line",
+              "separateBy": "\n"
+            },
+            {
+              "aggregation": "count",
+              "field": "task"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "owner_email",
+        "options": {}
+      },
+      "id": "854dad87-f7ce-5b3a-93de-43091820653d",
+      "name": "Group late tasks by owner",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        2800,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a short email to the owner of month-end close tasks that are late. The finance controller is in copy.\nTone: polite, direct, no blame. Ask for a date when each task will be done, or for the reason it is stuck.\n\nClose: {{ $('Close calendar').first().json.period_name }}. Today: {{ $('Close calendar').first().json.today }}.\nLate tasks for {{ $json.owner_email }}:\n{{ $json.concatenated_line }}\n\nUse simple HTML (only <p>, <ul>, <li>, <b>). Under 120 words. No subject line, no <html> or <body> tags. Sign off as \"Month-end close assistant\"."
+      },
+      "id": "e782810f-f83b-5d90-9348-95fc30552435",
+      "name": "Write the escalation with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        3040,
+        800
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "options": {}
+      },
+      "id": "c547e10b-bdb5-533f-b2d2-18e8255c4bc6",
+      "name": "OpenAI model for escalations",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        3140,
+        970
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "61ab02cf-cba5-5a8b-916c-6741f3fe7966",
+              "name": "text",
+              "value": "={{ '<p>These month-end close tasks are late. Please reply with the date each one will be done, or tell us what is in the way.</p><ul>' + $('Group late tasks by owner').item.json.concatenated_line.split('\\n').map(l => '<li>' + l.replace(/^- /, '') + '</li>').join('') + '</ul><p>Month-end close assistant</p>' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4a662723-9a0d-5f1f-941a-e3e434a64b4a",
+      "name": "Plain escalation",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3340,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.email_from }}",
+        "toEmail": "={{ $('Group late tasks by owner').item.json.owner_email }}",
+        "subject": "=Late: {{ $('Group late tasks by owner').item.json.count_task }} month-end close task(s) for {{ $('Close calendar').first().json.period_name }}",
+        "html": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false,
+          "ccEmail": "={{ $('Settings').first().json.people.controller }}"
+        }
+      },
+      "id": "14fa928d-3456-58ce-8cf2-9b047a582dd0",
+      "name": "Escalate to owner, controller in copy",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3600,
+        800
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP account"
+        }
+      },
+      "webhookId": "8cf04be9-fbfb-54d4-945c-ac37bacd832b"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "tasks",
+        "options": {}
+      },
+      "id": "773a66a9-bc4a-553e-b5c4-52a959c5d83e",
+      "name": "All tasks in one list",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2020,
+        1400
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You help a finance controller run the month-end close for {{ $('Close calendar').first().json.period_name }}. Today is {{ $('Close calendar').first().json.today }}. The target is to finish by WD{{ $('Settings').first().json.target_wd }}.\n\nEvery close task, with owner, deadline and status:\n{{ $json.tasks.map(t => `- ${t.task} | owner: ${t.owner} | due ${t.due_date} (${t.due_label}) | ${t.status}${t.note ? ' | note: ' + t.note : ''}`).join('\\n') }}\n\nWrite the body of the controller's daily email in simple HTML (only <p>, <ul>, <li>, <b>).\n1. One sentence: how many tasks are done out of the total, and whether the close is on track for the target.\n2. Late and blocked tasks with their owner and the note, if any.\n3. What is due today and on the next workday ({{ $('Close calendar').first().json.next_workday }}).\nUnder 150 words. No greeting, no sign-off, no <html> or <body> tags."
+      },
+      "id": "3306b515-f92a-532a-bc96-6d82c31138a4",
+      "name": "Write the summary with AI",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        2260,
+        1400
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "options": {}
+      },
+      "id": "6145ab10-10dd-5700-91f3-e20317761776",
+      "name": "OpenAI model for summary",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2260,
+        1600
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c64b7214-3c57-5513-9557-9a915e0765ff",
+              "name": "text",
+              "value": "={{ (() => { const t = $('All tasks in one list').first().json.tasks; const today = $('Close calendar').first().json.today; const closed = t.filter(x => ['done', 'not needed'].includes(x.status)); const late = t.filter(x => !['done', 'not needed'].includes(x.status) && (x.due_date < today || x.status === 'blocked')); return `<p><b>${closed.length} of ${t.length}</b> close tasks done.</p>` + (late.length ? '<p>Late or blocked:</p><ul>' + late.map(x => `<li>${x.task} (${x.owner}, ${x.due_label})${x.note ? ': ' + x.note : ''}</li>`).join('') + '</ul>' : '<p>Nothing is late.</p>') + '<p><i>AI summary unavailable today, so this is the plain version.</i></p>'; })() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e06b95ee-829d-54d0-971c-2fb80fcbebfb",
+      "name": "Plain summary",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2560,
+        1500
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.email_from }}",
+        "toEmail": "={{ $('Settings').first().json.people.controller }}",
+        "subject": "=Month-end close {{ $('Close calendar').first().json.period_name }}: daily summary",
+        "html": "={{ $json.text }}<p>Task form: <a href=\"{{ $('Settings').first().json.form_url }}\">{{ $('Settings').first().json.form_url }}</a></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a87528fd-905a-5fd3-91f6-58b5560073e8",
+      "name": "Email the controller",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2800,
+        1400
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP account"
+        }
+      },
+      "webhookId": "5e567761-df06-5879-b090-548322e0cb17"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c733fe1c-94b7-59dd-94d8-3ecbbf7a541d",
+              "leftValue": "={{ $('All tasks in one list').first().json.tasks.every(t => ['done', 'not needed'].includes(t.status)) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "a1e9fea3-ba20-5ad6-9fee-aa64a5caa4cb",
+      "name": "Every task closed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3040,
+        1400
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Month-end close sign-offs"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "period",
+              "condition": "eq",
+              "keyValue": "={{ $('Close calendar').first().json.period }}"
+            }
+          ]
+        }
+      },
+      "id": "11d80338-6d8e-595c-b582-7924c673d39c",
+      "name": "CFO not asked yet?",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3280,
+        1400
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Month-end close sign-offs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "period": "={{ $('Close calendar').first().json.period }}",
+            "period_name": "={{ $('Close calendar').first().json.period_name }}",
+            "status": "asked",
+            "asked_at": "={{ $now.toISO() }}",
+            "decided_at": "",
+            "comment": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "period",
+              "displayName": "period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "period_name",
+              "displayName": "period_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "asked_at",
+              "displayName": "asked_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "decided_at",
+              "displayName": "decided_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "comment",
+              "displayName": "comment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "4fa71034-321f-5b14-abb2-e70bde3c7c60",
+      "name": "Log the sign-off request",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3520,
+        1400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "fromEmail": "={{ $('Settings').first().json.email_from }}",
+        "toEmail": "={{ $('Settings').first().json.people.cfo }}",
+        "subject": "=Sign off the {{ $('Close calendar').first().json.period_name }} month-end close",
+        "message": "=All {{ $('All tasks in one list').first().json.tasks.length }} tasks of the {{ $('Close calendar').first().json.period_name }} close are done or marked not needed. Please approve the close, or send it back with a comment for the controller.",
+        "responseType": "customForm",
+        "defineForm": "fields",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decision",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve the close"
+                  },
+                  {
+                    "option": "Send it back"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Comment",
+              "fieldType": "textarea",
+              "placeholder": "Needed if you send it back"
+            }
+          ]
+        },
+        "options": {
+          "messageButtonLabel": "Approve or send back",
+          "responseFormTitle": "Month-end close sign-off",
+          "responseFormButtonLabel": "Submit",
+          "appendAttribution": false
+        }
+      },
+      "id": "623cb110-a106-53f4-a5bc-fea31a7cdb94",
+      "name": "Ask the CFO to sign off",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3760,
+        1400
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP account"
+        }
+      },
+      "webhookId": "4fb24ab1-2010-5eb1-a2c8-e18d37b26c5c"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4306467c-84fc-5cbf-98e2-4072423b718a",
+              "leftValue": "={{ $json.data.Decision }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "Approve the close"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "53ba857c-87e8-5a3f-8d3a-49ca357ec5fd",
+      "name": "CFO approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4000,
+        1400
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Month-end close sign-offs"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "period",
+              "condition": "eq",
+              "keyValue": "={{ $('Close calendar').first().json.period }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "approved",
+            "decided_at": "={{ $now.toISO() }}",
+            "comment": "={{ $('Ask the CFO to sign off').item.json.data.Comment || '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "period",
+              "displayName": "period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "period_name",
+              "displayName": "period_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "asked_at",
+              "displayName": "asked_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "decided_at",
+              "displayName": "decided_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "comment",
+              "displayName": "comment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1906d3ed-609e-574b-8afa-1f89a1e83a99",
+      "name": "Record the approval",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4240,
+        1320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Month-end close sign-offs"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "period",
+              "condition": "eq",
+              "keyValue": "={{ $('Close calendar').first().json.period }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "sent back",
+            "decided_at": "={{ $now.toISO() }}",
+            "comment": "={{ $('Ask the CFO to sign off').item.json.data.Comment || '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "period",
+              "displayName": "period",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "period_name",
+              "displayName": "period_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "asked_at",
+              "displayName": "asked_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "decided_at",
+              "displayName": "decided_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "comment",
+              "displayName": "comment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "0aebca9a-99c0-5359-a443-f98581cc9cd5",
+      "name": "Record the send-back",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4240,
+        1500
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.email_from }}",
+        "toEmail": "={{ $('Settings').first().json.people.controller }}",
+        "subject": "=Signed off: {{ $('Close calendar').first().json.period_name }} month-end close",
+        "html": "=<p>The CFO approved the {{ $('Close calendar').first().json.period_name }} close.</p>{{ $json.comment ? '<p>Comment: ' + $json.comment + '</p>' : '' }}",
+        "options": {
+          "appendAttribution": false,
+          "ccEmail": "={{ [...new Set(Object.values($('Settings').first().json.people))].filter(e => e !== $('Settings').first().json.people.controller).join(', ') }}"
+        }
+      },
+      "id": "d2569492-2de1-52fe-a34c-d1dc7ec0c749",
+      "name": "Announce the close",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        4480,
+        1320
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP account"
+        }
+      },
+      "webhookId": "8a3e5684-7736-59c5-952c-766337254b66"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.email_from }}",
+        "toEmail": "={{ $('Settings').first().json.people.controller }}",
+        "subject": "=Sent back: {{ $('Close calendar').first().json.period_name }} month-end close",
+        "html": "=<p>The CFO sent the {{ $('Close calendar').first().json.period_name }} close back.</p><p><b>Comment:</b> {{ $json.comment || 'No comment given.' }}</p><p>When it is fixed, tell the close assistant in chat to ask the CFO again.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d8c5bc79-f378-5431-8873-2e5180e3cff7",
+      "name": "Tell the controller what to fix",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        4480,
+        1500
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP account"
+        }
+      },
+      "webhookId": "479e9051-b7ce-5ae9-9b45-305f1825be7f"
+    },
+    {
+      "parameters": {
+        "content": "## AI month-end close assistant: chat with your close checklist, AI escalations and CFO sign-off\n\n### How it works\nYour close tasks live in **Settings → tasks**, each with an owner and a deadline in workdays (`-2` = two workdays before month-end, `1` = first workday after). Weekends and `holidays` are skipped.\n\n- **Chat:** the controller asks the **Close assistant** (an AI agent) things like *\"What is late?\"* or *\"Mark bank reconciliation done\"*. It reads and updates the data table through tools, can email an owner after you confirm, and checks or re-queues the CFO sign-off.\n- **Form:** owners tick off their own tasks (Done, Blocked, Not needed). Blocked tasks alert the controller.\n- **Every weekday at 08:30:** adds this month's tasks to the **Month-end close tasks** table once, reminds owners of tasks due soon, sends an **AI escalation** (controller in copy) when a task is `escalate_after_wd` workdays late, and emails the controller an AI summary (plain fallback if AI fails).\n- **Sign-off:** once every task is closed, the CFO gets an email with a form to **approve** the close or **send it back** with a comment. The answer is logged in **Month-end close sign-offs**.\n\n### Setup\n1. Add SMTP credentials to the email nodes and OpenAI to the three model nodes.\n2. In **Settings**, fill in `email_from`, `people`, `holidays` and your `tasks`.\n3. **Publish**, put the form's production URL in `form_url`, and open the chat from **Ask the close assistant**.\n\n### Customization\nChange `escalate_after_wd`, `remind_until_wd` or the 08:30 schedule. Swap Send Email for Gmail, Outlook or Slack. Set `as_of` (e.g. `2026-12-03`) to test a date.\n\nMade by [Flowsmith Labs](https://flowsmithlabs.com).",
+        "height": 1300,
+        "width": 700
+      },
+      "id": "cfca161f-6ba1-5c7a-b067-5e5bbfd0812f",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -820,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Three ways in\nForm, chat or the weekday schedule. Settings holds people, holidays and tasks. Both data tables are created if missing.",
+        "height": 760,
+        "width": 1250,
+        "color": 7
+      },
+      "id": "930f74ea-6874-5bd9-b277-8a2cc1681020",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Form: owners tick off tasks\nOwner enters their email, picks one of their open tasks and sets the status. Blocked tasks alert the controller.",
+        "height": 400,
+        "width": 2000,
+        "color": 7
+      },
+      "id": "cf910d4c-de3f-5b14-89bf-5bb723e00497",
+      "name": "Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1230,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Chat: the close assistant\nAn AI agent with memory. Its tools read and update the tasks table, check or re-queue the CFO sign-off, and email an owner once you confirm.",
+        "height": 700,
+        "width": 2000,
+        "color": 7
+      },
+      "id": "a39018d4-94aa-58fe-9b75-d0f8a056c2af",
+      "name": "Note 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1230,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Daily: add tasks and sort by urgency\nTasks are added once per month. Open tasks are sorted: late enough to escalate, or due by the next workday.",
+        "height": 520,
+        "width": 1180,
+        "color": 7
+      },
+      "id": "c20dd251-6045-5bee-af63-bd149fd24664",
+      "name": "Note 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1230,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Daily: remind and escalate\nOne reminder per owner. Late tasks get an AI-written escalation with the controller in copy (plain text if AI fails).",
+        "height": 520,
+        "width": 1500,
+        "color": 7
+      },
+      "id": "a4927c24-843c-5549-9804-88d9213240c1",
+      "name": "Note 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2450,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 6. Daily: controller summary\nAI summary of the whole checklist, with a plain fallback.",
+        "height": 460,
+        "width": 1180,
+        "color": 7
+      },
+      "id": "71cf09f3-2070-5733-a739-b98005a074a8",
+      "name": "Note 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1230,
+        1260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 7. CFO sign-off\nWhen every task is closed, the CFO gets one email with a form: approve, or send back with a comment. Logged in the sign-offs table.",
+        "height": 460,
+        "width": 2240,
+        "color": 7
+      },
+      "id": "a9b32e72-0d80-5eb2-95d1-c9064c81e6b1",
+      "name": "Note 7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2450,
+        1260
+      ]
+    }
+  ],
+  "connections": {
+    "Update a close task": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the close assistant": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every weekday at 08:30": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Create the tasks table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the tasks table": {
+      "main": [
+        [
+          {
+            "node": "Create the sign-offs table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the sign-offs table": {
+      "main": [
+        [
+          {
+            "node": "Which way in?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which way in?": {
+      "main": [
+        [
+          {
+            "node": "Find my open tasks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Close assistant",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Close calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find my open tasks": {
+      "main": [
+        [
+          {
+            "node": "Anything open?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything open?": {
+      "main": [
+        [
+          {
+            "node": "List the tasks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing open for you",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List the tasks": {
+      "main": [
+        [
+          {
+            "node": "Pick a task and status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick a task and status": {
+      "main": [
+        [
+          {
+            "node": "Save the update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the update": {
+      "main": [
+        [
+          {
+            "node": "Blocked?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Blocked?": {
+      "main": [
+        [
+          {
+            "node": "Alert the controller",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert the controller": {
+      "main": [
+        [
+          {
+            "node": "Saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI model for chat": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Close assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Close assistant",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look up close tasks": {
+      "ai_tool": [
+        [
+          {
+            "node": "Close assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Change a task status": {
+      "ai_tool": [
+        [
+          {
+            "node": "Close assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the CFO sign-off": {
+      "ai_tool": [
+        [
+          {
+            "node": "Close assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the CFO again": {
+      "ai_tool": [
+        [
+          {
+            "node": "Close assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email a task owner": {
+      "ai_tool": [
+        [
+          {
+            "node": "Close assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close calendar": {
+      "main": [
+        [
+          {
+            "node": "New this month?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Continue once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New this month?": {
+      "main": [
+        [
+          {
+            "node": "Add to the table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Continue once": {
+      "main": [
+        [
+          {
+            "node": "Get this month's tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get this month's tasks": {
+      "main": [
+        [
+          {
+            "node": "Still open",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "All tasks in one list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still open": {
+      "main": [
+        [
+          {
+            "node": "How urgent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "How urgent?": {
+      "main": [
+        [
+          {
+            "node": "Escalation line",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reminder line",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder line": {
+      "main": [
+        [
+          {
+            "node": "Group by owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group by owner": {
+      "main": [
+        [
+          {
+            "node": "Remind the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalation line": {
+      "main": [
+        [
+          {
+            "node": "Group late tasks by owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group late tasks by owner": {
+      "main": [
+        [
+          {
+            "node": "Write the escalation with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI model for escalations": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write the escalation with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the escalation with AI": {
+      "main": [
+        [
+          {
+            "node": "Escalate to owner, controller in copy",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Plain escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plain escalation": {
+      "main": [
+        [
+          {
+            "node": "Escalate to owner, controller in copy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All tasks in one list": {
+      "main": [
+        [
+          {
+            "node": "Write the summary with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI model for summary": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write the summary with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the summary with AI": {
+      "main": [
+        [
+          {
+            "node": "Email the controller",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Plain summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plain summary": {
+      "main": [
+        [
+          {
+            "node": "Email the controller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email the controller": {
+      "main": [
+        [
+          {
+            "node": "Every task closed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every task closed?": {
+      "main": [
+        [
+          {
+            "node": "CFO not asked yet?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CFO not asked yet?": {
+      "main": [
+        [
+          {
+            "node": "Log the sign-off request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log the sign-off request": {
+      "main": [
+        [
+          {
+            "node": "Ask the CFO to sign off",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the CFO to sign off": {
+      "main": [
+        [
+          {
+            "node": "CFO approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CFO approved?": {
+      "main": [
+        [
+          {
+            "node": "Record the approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record the send-back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record the approval": {
+      "main": [
+        [
+          {
+            "node": "Announce the close",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record the send-back": {
+      "main": [
+        [
+          {
+            "node": "Tell the controller what to fix",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
